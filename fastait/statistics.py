@@ -38,10 +38,11 @@ def kurtosis(images: torch.Tensor):
     
     mean = images.mean(dim=0)
     x0 = images - mean
+    x0_sq = x0 * x0
 
     # Biased second and fourth moments
-    s2 = torch.mean(x0**2, dim=0)
-    m4 = torch.mean(x0**4, dim=0)
+    s2 = (x0_sq).mean(dim=0)  # biased variance
+    m4 = (x0_sq * x0_sq).mean(dim=0)
 
     kurt = m4 / (s2**2)
     return kurt
