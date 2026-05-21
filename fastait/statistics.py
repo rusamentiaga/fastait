@@ -44,5 +44,5 @@ def kurtosis(images: torch.Tensor):
     s2 = (x0_sq).mean(dim=0)  # biased variance
     m4 = (x0_sq * x0_sq).mean(dim=0)
 
-    kurt = m4 / (s2**2)
+    kurt = m4 / (s2 ** 2)
     return kurt
