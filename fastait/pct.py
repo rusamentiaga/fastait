@@ -19,7 +19,7 @@ def pct(images, n_components=None):
     # Flatten spatial dimensions -> shape (M, N)
     pixel_time = images.reshape(N, M).T  
 
-    # Normalize along time
+    # Normalization: Standardize each frame across pixels (spatial mean=0 and std=1).
     mean = pixel_time.mean(dim=0)
     std = pixel_time.std(dim=0)
     eps = torch.finfo(pixel_time.dtype).eps

@@ -1,6 +1,38 @@
 import torch
 import fastait.validate
 
+def _normalize_range(images, low, high):
+    """
+    Scale input values to [0, 1] using broadcastable bounds.
+
+    Args:
+        images (torch.Tensor): Input floating-point tensor.
+        low (torch.Tensor): Lower bounds of each frame, broadcastable to the input shape.
+        high (torch.Tensor): Upper bounds of each frame, broadcastable to the input shape.
+
+    Returns:
+        torch.Tensor: Normalized tensor of the same shape, clipped to [0, 1].
+    """
+    eps = torch.finfo(images.dtype).eps
+    return ((images - low) / (high - low + eps)).clamp(0, 1)
+
+
+def normalize_minmax(images: torch.Tensor) -> torch.Tensor:
+    """
+    Normalize each frame independently to [0, 1] using its minimum and maximum.
+
+    Args:
+        images (torch.Tensor): Input tensor of shape (N, H, W).
+
+    Returns:
+        torch.Tensor: Normalized tensor of the same shape as input, clipped to [0, 1].
+    """
+    fastait.validate.validate_images(images)
+
+    low = images.amin(dim=(1, 2), keepdim=True)
+    high = images.amax(dim=(1, 2), keepdim=True)
+    return _normalize_range(images, low, high)
+
 def normalize_percentile(images: torch.Tensor, percentile_low: float, percentile_high: float) -> torch.Tensor:
     """
     Normalizes each image in a tensor of shape (N, H, W) to the range [0, 1] based on the
@@ -17,20 +49,11 @@ def normalize_percentile(images: torch.Tensor, percentile_low: float, percentile
     # Validate input tensor
     fastait.validate.validate_images(images)
 
-    N, H, W = images.shape
-    flat_images = images.view(N, -1)
+    flat = images.reshape(images.shape[0], -1) # (N, H*W)
+    low = torch.quantile(flat, percentile_low / 100, dim=1, keepdim=True) # (N, 1)
+    high = torch.quantile(flat, percentile_high / 100, dim=1, keepdim=True) # (N, 1)
+    return _normalize_range(images, low.unsqueeze(-1), high.unsqueeze(-1))
 
-    # Compute percentiles per image
-    low_values = torch.quantile(flat_images, percentile_low / 100.0, dim=1, keepdim=True)
-    high_values = torch.quantile(flat_images, percentile_high / 100.0, dim=1, keepdim=True)
-
-    # Normalize to [0, 1]
-    eps = torch.finfo(images.dtype).eps
-    normalized = (flat_images - low_values) / (high_values - low_values + eps)
-    normalized = torch.clamp(normalized, 0.0, 1.0)
-
-    # Reshape back to original shape
-    return normalized.view(N, H, W)
 
 def extract_cooling(images: torch.Tensor) -> torch.Tensor:
     """

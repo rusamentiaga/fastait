@@ -1,7 +1,8 @@
 #!/bin/bash
-# download_test_data.sh
-# Script to download and extract the test dataset
-# https://doi.org/10.17632/v4knrwgj9y.2
+# download_irt_pvc_depth.sh
+# Script to download and extract the IRT PVC depth dataset
+# https://www.kaggle.com/datasets/ziangwei/irt-pvc-depth
+# https://doi.org/10.3390/app132413093
 
 set -e  # Exit immediately if a command fails
 
@@ -10,15 +11,14 @@ DEST_DIR="data"
 mkdir -p "$DEST_DIR"
 
 # Download the dataset
-ZIP_URL="https://data.mendeley.com/public-api/zip/v4knrwgj9y/download/2"
-ZIP_FILE="data.zip"  # Extract filename from URL
-ZIP_CHECKSUM="688d8680ee619a5e373163c7d954b53a1761174c0bbdfbbfb729d378450bf343"
+ZIP_URL="https://www.kaggle.com/api/v1/datasets/download/ziangwei/irt-pvc-depth"
+ZIP_FILE="$DEST_DIR/dataset.zip"
 echo "Downloading $ZIP_FILE..."
-wget -O "$ZIP_FILE" "$ZIP_URL"
+curl --fail --location --retry 3 --output "$ZIP_FILE" "$ZIP_URL"
 
-# Verify the checksum
-echo "Verifying checksum..."
-echo "$ZIP_CHECKSUM  $ZIP_FILE" | sha256sum -c -
+# Verify the archive integrity
+echo "Verifying ZIP integrity..."
+unzip -tq "$ZIP_FILE"
 
 # Extract the dataset
 echo "Extracting dataset to '$DEST_DIR'..."
@@ -27,12 +27,5 @@ unzip -o "$ZIP_FILE" -d "$DEST_DIR"
 # Remove the zip file
 echo "Cleaning up..."
 rm "$ZIP_FILE"
-
-# Recursively unzip any nested zip files
-echo "Extracting nested zip files..."
-find "$DEST_DIR" -name "*.zip" | while read NESTED_ZIP; do
-    unzip -o "$NESTED_ZIP" -d "$(dirname "$NESTED_ZIP")"
-    rm "$NESTED_ZIP"
-done
 
 echo "Download and extraction completed successfully."
